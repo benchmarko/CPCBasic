@@ -106,6 +106,7 @@ function createModel() {
 
 cpcBasic = {
 	iTotalExamples: 0,
+	iIgnoredExamples: 0,
 
 	sBaseDir: "../", // base test directory (relative to dist)
 	sDataBaseDirOrUrl: "",
@@ -259,12 +260,14 @@ cpcBasic = {
 					script: sInput
 				};
 			}, this);
-			sImplementation = this.model.getProperty("implementation") || input.defaultImplementation;
+			sImplementation = this.model.getProperty("example") === sKey ? this.model.getProperty("implementation") : "";
 			oImplementation = aImplementations.filter(function (implementation) {
 				return implementation.id === sImplementation;
+			})[0] || aImplementations.filter(function (implementation) {
+				return implementation.id === input.defaultImplementation;
 			})[0] || aImplementations[0];
 			if (!oImplementation) {
-				throw new Error("addItem: no implementations supplied or default implementation not found");
+				throw new Error("addItem: no implementations supplied");
 			}
 			oExample = this.model.getExample(sKey);
 			oExample.key = sKey;
@@ -350,14 +353,23 @@ function testParseExample(oExample) {
 		sScript = oExample.script,
 		oVariables = new Variables(),
 		sInput = testCheckMeta(sScript),
+		sFirstLine = sInput.substring(0, sInput.indexOf("\n")) || sInput,
 		oOutput;
 
 	if (oExample.meta !== "D") { // skip data files
-		oOutput = oCodeGeneratorJs.generate(sInput, oVariables, true);
+		if (sFirstLine.indexOf("(loco20)") >= 0) {
+			oOutput = {
+				text: "LOCO20 EXAMPLE: " + oExample.key
+			};
+			cpcBasic.iIgnoredExamples += 1;
+		} else {
+			oOutput = oCodeGeneratorJs.generate(sInput, oVariables, true);
+		}
 	} else {
 		oOutput = {
 			text: "UNPARSED DATA FILE: " + oExample.key
 		};
+		cpcBasic.iIgnoredExamples += 1;
 	}
 
 	if (Utils.debug > 0) {
@@ -527,7 +539,7 @@ function testNextIndex() {
 	}
 
 	if (!bNextIndex) {
-		Utils.console.log("testParseExamples: Total examples:", cpcBasic.iTotalExamples);
+		Utils.console.log("testParseExamples: Total examples:", cpcBasic.iTotalExamples, "/ Ignored examples:", cpcBasic.iIgnoredExamples);
 	}
 }
 
@@ -535,6 +547,7 @@ function testStart() {
 	Utils.console.log("testParseExamples: bNodeJs:", bNodeJsAvail, " Polyfills.iCount=", Polyfills.iCount);
 
 	cpcBasic.iTotalExamples = 0;
+	cpcBasic.iIgnoredExamples = 0;
 	cpcBasic.aDatabaseNames = cpcBasic.initDatabases();
 	cpcBasic.iDatabaseIndex = 0;
 	testNextIndex();
@@ -578,6 +591,92 @@ if (typeof oGlobalThis.QUnit !== "undefined") {
 	Utils.console.log("Using QUnit");
 
 	QUnit.config.testTimeout = 5 * 1000;
+	QUnit.module("Implementation selection", function () {
+		QUnit.test("request applies only to its example and falls back to the declared default", function (assert) {
+			var oPreviousModel = cpcBasic.model,
+				oModel = new Model({
+					database: "examples",
+					example: "selected",
+					implementation: "compact"
+				}),
+				aImplementations = [
+					{
+						id: "extended",
+						title: "Extended",
+						source: "10 PRINT 1"
+					},
+					{
+						id: "compact",
+						title: "Compact",
+						source: "10 PRINT 2"
+					}
+				];
+
+			oModel.addDatabases({
+				examples: {
+					text: "examples",
+					title: "examples",
+					src: "examples"
+				}
+			});
+			oModel.setExample({
+				key: "other",
+				title: "Other",
+				meta: ""
+			});
+			oModel.setExample({
+				key: "selected",
+				title: "Selected",
+				meta: ""
+			});
+			cpcBasic.model = oModel;
+			try {
+				cpcBasic.addItem("other", {
+					defaultImplementation: "extended",
+					implementations: aImplementations
+				});
+				assert.strictEqual(oModel.getExample("other").implementation, "extended");
+
+				cpcBasic.addItem("selected", {
+					defaultImplementation: "extended",
+					implementations: aImplementations
+				});
+				assert.strictEqual(oModel.getExample("selected").implementation, "compact");
+
+				oModel.setProperty("implementation", "missing");
+				cpcBasic.addItem("selected", {
+					defaultImplementation: "extended",
+					implementations: aImplementations
+				});
+				assert.strictEqual(oModel.getExample("selected").implementation, "extended");
+			} finally {
+				cpcBasic.model = oPreviousModel;
+			}
+		});
+	});
+	QUnit.module("Example exclusions", function () {
+		QUnit.test("LOCO20 examples are skipped", function (assert) {
+			var oPreviousAssert = cpcBasic.assert,
+				iPreviousIgnoredExamples = cpcBasic.iIgnoredExamples,
+				oOutput;
+
+			cpcBasic.assert = undefined;
+			cpcBasic.iIgnoredExamples = 0;
+			try {
+				oOutput = testParseExample({
+					key: "loco20/example",
+					meta: "",
+					script: "10 REM (loco20)\n20 END"
+				});
+				assert.strictEqual(oOutput.text, "LOCO20 EXAMPLE: loco20/example");
+				assert.strictEqual(cpcBasic.iIgnoredExamples, 1);
+			} finally {
+				cpcBasic.assert = oPreviousAssert;
+				cpcBasic.iIgnoredExamples = iPreviousIgnoredExamples;
+			}
+		});
+	});
+
 	QUnit.module("testParseExamples: Tests", function (/* hooks */) {
 		QUnit.test("testParseExamples", function (assert) {
 			cpcBasic.assert = assert;

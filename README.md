@@ -202,7 +202,7 @@ Did you know?
 - database=examples
 - example=cpcbasic
 - exampleIndex=0index.js (example index file in every entry of exampleDirs)
-- implementation= (selected implementation ID, if the example provides multiple implementations)
+- implementation= (selected ID for example=; other examples use their declared default or first implementation)
 - input= (keyboard input when starting the app, use %0D for return)
 - kbdLayout=alphanum (virtual keyboard layout: alphanum, alpha, num)
 - random=cpc (random numer generator: cpc, minstd)

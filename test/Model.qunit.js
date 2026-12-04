@@ -60,6 +60,21 @@ QUnit.module("Model: Properties", function (hooks) {
 	});
 });
 
+QUnit.module("Model: Implementation selection", function () {
+	QUnit.test("changing examples clears the requested implementation", function (assert) {
+		var oModel = new Model({
+			example: "example1",
+			implementation: "compact"
+		});
+
+		oModel.setProperty("example", "example2");
+		assert.strictEqual(oModel.getProperty("implementation"), "");
+
+		oModel.setProperty("implementation", "extended");
+		oModel.setProperty("example", "example2");
+		assert.strictEqual(oModel.getProperty("implementation"), "extended");
+	});
+});
 
 QUnit.module("Model: Databases", function (hooks) {
 	hooks.beforeEach(function (/* assert */) {

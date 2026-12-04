@@ -225,12 +225,14 @@ Controller.prototype = {
 					script: this.prepareInput(implementation.source)
 				};
 			}, this);
-			sImplementation = this.model.getProperty("implementation") || input.defaultImplementation;
+			sImplementation = this.model.getProperty("example") === sKey ? this.model.getProperty("implementation") : "";
 			oImplementation = aImplementations.filter(function (implementation) {
 				return implementation.id === sImplementation;
+			})[0] || aImplementations.filter(function (implementation) {
+				return implementation.id === input.defaultImplementation;
 			})[0] || aImplementations[0];
 			if (!oImplementation) {
-				throw new Error("addItem: no implementations supplied or default implementation not found");
+				throw new Error("addItem: no implementations supplied");
 			}
 			oExample.implementations = aImplementations;
 			oExample.implementation = oImplementation.id;

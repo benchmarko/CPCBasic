@@ -25,6 +25,9 @@ Model.prototype = {
 		return this.config[sProperty];
 	},
 	setProperty: function (sProperty, sValue) {
+		if (sProperty === "example" && this.config.example !== sValue && this.config.implementation) {
+			this.config.implementation = "";
+		}
 		this.config[sProperty] = sValue;
 	},
 	getAllProperties: function () {
