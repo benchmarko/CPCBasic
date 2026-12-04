@@ -139,17 +139,20 @@ Controller.prototype = {
 	initDatabases: function () {
 		var oModel = this.model,
 			oDatabases = {},
-			aDatabaseDirs, i, sDatabaseDir, aParts, sName;
+			aDatabaseDirs, i, sDatabaseDir, aParts, sDatabaseSrc, sAssignedName, sName;
 
 		aDatabaseDirs = oModel.getProperty("databaseDirs").split(",");
 		for (i = 0; i < aDatabaseDirs.length; i += 1) {
 			sDatabaseDir = aDatabaseDirs[i];
-			aParts = sDatabaseDir.split("/");
-			sName = aParts[aParts.length - 1];
+			aParts = sDatabaseDir.split("=");
+			sDatabaseSrc = aParts[0];
+			sAssignedName = aParts.length > 1 ? aParts[1] : "";
+			aParts = sDatabaseSrc.split("/");
+			sName = sAssignedName || aParts[aParts.length - 1];
 			oDatabases[sName] = {
 				text: sName,
-				title: sDatabaseDir,
-				src: sDatabaseDir
+				title: sDatabaseSrc,
+				src: sDatabaseSrc
 			};
 		}
 		this.model.addDatabases(oDatabases);

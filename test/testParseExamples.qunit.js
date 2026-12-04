@@ -138,17 +138,20 @@ cpcBasic = {
 		var oModel = this.model,
 			oDatabases = {},
 			aDatabaseNames = [],
-			aDatabaseDirs, i, sDatabaseDir, aParts, sName;
+			aDatabaseDirs, i, sDatabaseDir, aParts, sDatabaseSrc, sAssignedName, sName;
 
 		aDatabaseDirs = oModel.getProperty("databaseDirs").split(",");
 		for (i = 0; i < aDatabaseDirs.length; i += 1) {
 			sDatabaseDir = aDatabaseDirs[i];
-			aParts = sDatabaseDir.split("/");
-			sName = aParts[aParts.length - 1];
+			aParts = sDatabaseDir.split("=");
+			sDatabaseSrc = aParts[0];
+			sAssignedName = aParts.length > 1 ? aParts[1] : "";
+			aParts = sDatabaseSrc.split("/");
+			sName = sAssignedName || aParts[aParts.length - 1];
 			oDatabases[sName] = {
 				text: sName,
-				title: sDatabaseDir,
-				src: sDatabaseDir
+				title: sDatabaseSrc,
+				src: sDatabaseSrc
 			};
 			aDatabaseNames.push(sName);
 		}
@@ -591,6 +594,30 @@ if (typeof oGlobalThis.QUnit !== "undefined") {
 	Utils.console.log("Using QUnit");
 
 	QUnit.config.testTimeout = 5 * 1000;
+	QUnit.module("Database directory aliases", function () {
+		QUnit.test("aliases map to their source directories", function (assert) {
+			var oPreviousModel = cpcBasic.model,
+				oModel = new Model({
+					databaseDirs: "examples,../LocoBasic/dist/examples=locobasic"
+				}),
+				aDatabaseNames;
+
+			cpcBasic.model = oModel;
+			try {
+				aDatabaseNames = cpcBasic.initDatabases();
+				assert.deepEqual(aDatabaseNames, [
+					"examples",
+					"locobasic"
+				]);
+				assert.strictEqual(oModel.getAllDatabases().locobasic.text, "locobasic");
+				assert.strictEqual(oModel.getAllDatabases().locobasic.title, "../LocoBasic/dist/examples");
+				assert.strictEqual(oModel.getAllDatabases().locobasic.src, "../LocoBasic/dist/examples");
+			} finally {
+				cpcBasic.model = oPreviousModel;
+			}
+		});
+	});
+
 	QUnit.module("Implementation selection", function () {
 		QUnit.test("request applies only to its example and falls back to the declared default", function (assert) {
 			var oPreviousModel = cpcBasic.model,

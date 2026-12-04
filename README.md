@@ -198,7 +198,7 @@ Did you know?
 
 - bench=0 (only for debugging: number of parse bench loops)
 - debug=0 (debug level)
-- databaseDirs=examples (example base directories, comma separated)
+- databaseDirs=examples (comma-separated directories; use path=name to assign a database name)
 - database=examples
 - example=cpcbasic
 - exampleIndex=0index.js (example index file in every entry of exampleDirs)
